@@ -1,48 +1,41 @@
 import { ProgressMap, ProgressEntry } from '@/types';
 
-const PROGRESS_URL = '/progress.json';
+const STORAGE_KEY = 'react-docs-progress';
 
-export async function loadProgress(): Promise<ProgressMap> {
+/**
+ * Load progress from localStorage.
+ * Returns empty map on server or if nothing stored.
+ */
+export function loadProgress(): ProgressMap {
+  if (typeof window === 'undefined') return {};
   try {
-    const res = await fetch(PROGRESS_URL, { cache: 'no-store' });
-    if (!res.ok) return {};
-    return await res.json();
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored ? JSON.parse(stored) : {};
   } catch {
     return {};
   }
 }
 
-export async function saveProgress(pagePath: string, completed: boolean): Promise<void> {
+/**
+ * Save progress for a page to localStorage.
+ * Returns immediately — no network requests.
+ */
+export function saveProgress(pagePath: string, completed: boolean): ProgressEntry {
   const entry: ProgressEntry = {
     completed,
     timestamp: new Date().toISOString(),
   };
 
-  await fetch('/api/progress', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pagePath, entry }),
-  });
-
-  // LocalStorage backup
   if (typeof window !== 'undefined') {
     try {
-      const stored = localStorage.getItem('react-docs-progress');
-      const progress = stored ? JSON.parse(stored) : {};
+      const stored = localStorage.getItem(STORAGE_KEY);
+      const progress: ProgressMap = stored ? JSON.parse(stored) : {};
       progress[pagePath] = entry;
-      localStorage.setItem('react-docs-progress', JSON.stringify(progress));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch {
-      /* ignore quota errors */
+      /* ignore quota / private browsing errors */
     }
   }
-}
 
-export function loadProgressFromLocalStorage(): ProgressMap {
-  if (typeof window === 'undefined') return {};
-  try {
-    const stored = localStorage.getItem('react-docs-progress');
-    return stored ? JSON.parse(stored) : {};
-  } catch {
-    return {};
-  }
+  return entry;
 }

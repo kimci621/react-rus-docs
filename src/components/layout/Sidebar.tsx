@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { sections } from '@/lib/sections';
-import { loadProgress, loadProgressFromLocalStorage } from '@/lib/progress';
+import { loadProgress } from '@/lib/progress';
 import { ProgressMap } from '@/types';
 import { Icon } from '@/components/ui/Icon';
 
@@ -13,16 +13,9 @@ export function Sidebar() {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<ProgressMap>({});
 
-  // Load progress from server + localStorage
+  // Load progress from localStorage
   useEffect(() => {
-    const local = loadProgressFromLocalStorage();
-    loadProgress()
-      .then((server) => {
-        setProgress({ ...local, ...server });
-      })
-      .catch(() => {
-        setProgress(local);
-      });
+    setProgress(loadProgress());
   }, []);
 
   // Auto-expand current section
