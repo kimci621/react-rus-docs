@@ -83,11 +83,19 @@ export async function getMdxPage(
 ): Promise<ComponentType | null> {
   const key = `${section}/${slug}`;
   const loader = registry[key];
-  if (!loader) return null;
+  if (!loader) {
+    console.warn(`[MDX] No registry entry for: ${key}`);
+    return null;
+  }
   try {
     const mod = await loader();
+    if (!mod || !mod.default) {
+      console.warn(`[MDX] Module loaded but no default export for: ${key}`);
+      return null;
+    }
     return mod.default;
-  } catch {
+  } catch (err) {
+    console.error(`[MDX] Failed to load: ${key}`, err);
     return null;
   }
 }
