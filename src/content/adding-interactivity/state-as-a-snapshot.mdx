@@ -1,0 +1,129 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# State как снимок (Snapshot)
+
+Переменные state выглядят как обычные переменные JavaScript. Но ведут себя иначе: **state — это снимок (snapshot) состояния на момент конкретного рендера.** Установка нового значения не меняет текущую переменную — она запускает новый рендер с новым значением.
+
+## Установка state запускает рендер
+
+Интерфейс не меняется напрямую в ответ на событие. Вместо этого: ты обновляешь state → React ставит ререндер в очередь → компонент вызывается снова с новым значением state.
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+export default function Form() {
+  const [isSent, setIsSent] = useState(false);
+  const [message, setMessage] = useState('Привет!');
+
+  if (isSent) {
+    return <h1>Сообщение отправлено!</h1>;
+  }
+
+  return (
+    <form onSubmit={e => {
+      e.preventDefault();
+      setIsSent(true);
+    }}>
+      <textarea
+        placeholder="Сообщение"
+        value={message}
+        onChange={e => setMessage(e.target.value)}
+      />
+      <button type="submit">Отправить</button>
+    </form>
+  );
+}`,
+  }}
+/>
+
+## Рендер делает снимок во времени
+
+JSX, который возвращает компонент — это **снимок UI в конкретный момент времени**. Его props, обработчики и локальные переменные вычислены с использованием state **на момент этого рендера**.
+
+Когда React ререндерит компонент:
+1. Вызывает функцию компонента снова
+2. Функция возвращает новый JSX-снимок
+3. React обновляет экран в соответствии со снимком
+
+State «живёт» в самом React, вне функции компонента. Когда React вызывает компонент, он даёт ему снимок state для этого конкретного рендера.
+
+## Эксперимент: три вызова setNumber
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+export default function Counter() {
+  const [number, setNumber] = useState(0);
+
+  return (
+    <>
+      <h1>{number}</h1>
+      <button onClick={() => {
+        setNumber(number + 1);
+        setNumber(number + 1);
+        setNumber(number + 1);
+      }}>+3</button>
+    </>
+  );
+}`,
+  }}
+/>
+
+Счётчик увеличивается **на 1**, а не на 3! Почему?
+
+**Установка state меняет его только для СЛЕДУЮЩЕГО рендера.** В текущем рендере `number = 0`, и все три вызова `setNumber(number + 1)` — это `setNumber(0 + 1)`. React ставит значение `1` на следующий рендер три раза — результат: 1.
+
+Мысленно подставь значение `0` вместо `number` в обработчике — все три вызова становятся `setNumber(0 + 1)`.
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Почему три вызова setNumber(number + 1) подряд дают +1, а не +3?",
+      options: [
+        "A: React игнорирует дублирующиеся вызовы setState с одинаковым значением",
+        "B: number в замыкании обработчика — это значение state на момент текущего рендера (0); все три вызова читают один и тот же 0",
+        "C: React батчит вызовы, беря только последнее значение",
+        "D: setState асинхронный — первый вызов ещё не завершился, когда начинается второй"
+      ],
+      correctIndex: 1,
+      explanation: "State — это константа в рамках одного рендера. Обработчик onClick принадлежит рендеру, где number = 0. Все вызовы setNumber(number + 1) читают одно и то же значение 0 из замыкания. React планирует все три обновления, но все они устанавливают 1. Это концепция «снимка» — state фиксирован на момент рендера."
+    },
+    {
+      id: "q2",
+      question: "Что произойдёт, если setTimeout(() => setNumber(number + 1), 3000) вызвать внутри обработчика, и за эти 3 секунды state изменится другими кликами?",
+      options: [
+        "A: setNumber прочитает актуальное значение state на момент срабатывания setTimeout",
+        "B: setNumber использует значение number из замыкания того рендера, в котором был создан setTimeout — устаревшее значение",
+        "C: React выбросит ошибку — нельзя менять state асинхронно без useEffect",
+        "D: setTimeout не сработает — React очищает таймеры при ререндере"
+      ],
+      correctIndex: 1,
+      explanation: "Замыкание захватывает значение number из конкретного рендера. Даже если за 3 секунды state изменится на 5, setTimeout всё ещё видит number = 0. Это классическая ловушка stale closure. Решение: использовать функциональную форму `setNumber(prev => prev + 1)` — она всегда получает актуальное предыдущее значение."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "Использование state сразу после setState в том же обработчике",
+      problem: "Разработчик вызывает setState и сразу читает state, ожидая новое значение. Получает старое — логика ломается.",
+      code: `const [count, setCount] = useState(0);
+function handleClick() {
+  setCount(count + 1);
+  if (count >= 5) doSomething(); // ❌ count всё ещё 0!
+}`,
+      explanation: "setState планирует обновление, но не меняет значение мгновенно. count в текущем замыкании остаётся прежним до следующего рендера. Это как сфотографировать счётчик, написать на фотографии новое число, но смотреть на старую фотографию.",
+      fix: "Используй useEffect для реакции на изменение: `useEffect(() => { if (count >= 5) doSomething(); }, [count])`. Либо вычисляй условие до setState: `const next = count + 1; setCount(next); if (next >= 5) doSomething();`."
+    }
+  ]}
+/>

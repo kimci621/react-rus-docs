@@ -31,6 +31,20 @@ const registry: Record<string, () => Promise<{ default: ComponentType }>> = {
     import('@/content/describing-the-ui/keeping-components-pure.mdx'),
   'describing-the-ui/your-ui-as-a-tree': () =>
     import('@/content/describing-the-ui/your-ui-as-a-tree.mdx'),
+  'adding-interactivity/responding-to-events': () =>
+    import('@/content/adding-interactivity/responding-to-events.mdx'),
+  'adding-interactivity/state-a-components-memory': () =>
+    import('@/content/adding-interactivity/state-a-components-memory.mdx'),
+  'adding-interactivity/render-and-commit': () =>
+    import('@/content/adding-interactivity/render-and-commit.mdx'),
+  'adding-interactivity/state-as-a-snapshot': () =>
+    import('@/content/adding-interactivity/state-as-a-snapshot.mdx'),
+  'adding-interactivity/queueing-state-updates': () =>
+    import('@/content/adding-interactivity/queueing-state-updates.mdx'),
+  'adding-interactivity/updating-objects-in-state': () =>
+    import('@/content/adding-interactivity/updating-objects-in-state.mdx'),
+  'adding-interactivity/updating-arrays-in-state': () =>
+    import('@/content/adding-interactivity/updating-arrays-in-state.mdx'),
 };
 
 export async function getMdxPage(

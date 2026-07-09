@@ -1,0 +1,142 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Обновление объектов в state
+
+State может хранить любые JavaScript-значения, включая объекты. Но объекты в state нельзя менять напрямую (мутировать). Вместо этого — создавай новый объект и передавай его в setState.
+
+## Что такое мутация?
+
+Числа, строки и булевы значения в JavaScript — иммутабельны (неизменяемы). `setX(5)` не меняет число `0` — оно заменяется.
+
+Объекты — мутабельны. Можно написать `position.x = 5` и изменить сам объект. **Но в React-состоянии так делать нельзя.**
+
+## Относись к state как к read-only
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+export default function MovingDot() {
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+
+  return (
+    <div
+      onPointerMove={e => {
+        setPosition({  // ✅ создаём новый объект
+          x: e.clientX,
+          y: e.clientY,
+        });
+      }}
+      style={{ position: 'relative', width: '100%', height: '200px', background: '#232326', borderRadius: '8px' }}
+    >
+      <div style={{
+        position: 'absolute',
+        backgroundColor: '#58C4DC',
+        borderRadius: '50%',
+        transform: \`translate(\${position.x}px, \${position.y}px)\`,
+        width: 20,
+        height: 20,
+      }} />
+    </div>
+  );
+}`,
+  }}
+/>
+
+Если бы мы написали `position.x = e.clientX` (мутация) — React не узнал бы об изменении, ререндер бы не произошёл, точка бы не двигалась.
+
+## Копирование объектов через spread
+
+Часто нужно обновить только одно поле, сохранив остальные:
+
+```jsx
+setPerson({
+  ...person,        // копируем все старые поля
+  firstName: e.target.value  // перезаписываем firstName
+});
+```
+
+### Обновление вложенных объектов
+
+```jsx
+setPerson({
+  ...person,
+  artwork: {
+    ...person.artwork,  // копируем вложенный объект
+    city: 'New Delhi'   // обновляем нужное поле
+  }
+});
+```
+
+Глубоко вложенные объекты — сигнал, что структуру state стоит упростить (нормализовать).
+
+## Immer: лаконичные обновления
+
+Для сложных объектов можно использовать [Immer](https://immerjs.github.io/immer/) — библиотеку, которая позволяет писать «мутирующий» код, но под капотом создаёт иммутабельную копию:
+
+```jsx
+import { useImmer } from 'use-immer';
+
+setPerson(draft => {
+  draft.artwork.city = 'New Delhi'; // выглядит как мутация, но это безопасно
+});
+```
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Почему мутировать объект в state и затем вызвать setState с этим же объектом недостаточно?",
+      options: [
+        "A: setState не принимает объекты, только примитивы",
+        "B: React сравнивает старое и новое значение через Object.is; мутированный объект — та же ссылка → React считает, что ничего не изменилось",
+        "C: Мутированный объект вызывает ошибку в Strict Mode",
+        "D: setState кеширует переданный объект и игнорирует повторные вызовы"
+      ],
+      correctIndex: 1,
+      explanation: "React использует Object.is для сравнения. Мутированный объект имеет ту же ссылку в памяти → Object.is(old, old) === true → React пропускает ререндер. Это оптимизация bail-out. Нужна новая ссылка (новый объект), чтобы React понял, что состояние изменилось."
+    },
+    {
+      id: "q2",
+      question: "Почему глубоко вложенные объекты в state — это проблема?",
+      options: [
+        "A: React не умеет рендерить вложенность глубже 3 уровней",
+        "B: Каждое обновление требует копирования всех уровней вложенности через spread — код становится громоздким и подвержен ошибкам",
+        "C: Глубокая вложенность вызывает переполнение стека вызовов",
+        "D: useState не поддерживает вложенные объекты"
+      ],
+      correctIndex: 1,
+      explanation: "При иммутабельном обновлении каждый уровень вложенности требует отдельного spread: `{ ...obj, nested: { ...obj.nested, deeper: { ...obj.nested.deeper, field: newValue }}}`. Это нечитаемо и легко ошибиться. Решения: Immer для удобного синтаксиса, или нормализация (плоская структура state с ID-связями вместо вложенности)."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "Забытый spread при обновлении объекта — потеря данных",
+      problem: "Обновляется одно поле объекта, а остальные исчезают (становятся undefined).",
+      code: `const [user, setUser] = useState({ name: 'Alice', age: 25 });
+// ❌ Потеряли age!
+setUser({ name: 'Bob' }); // Результат: { name: 'Bob' } — age пропал`,
+      explanation: "setState заменяет весь объект, а не сливает поля как setState в классовых компонентах. Если не скопировать старые поля через spread, они теряются.",
+      fix: "Всегда копируй: `setUser({ ...user, name: 'Bob' })`. Для функциональной формы: `setUser(prev => ({ ...prev, name: 'Bob' }))`."
+    },
+    {
+      title: "Неглубокая копия (shallow copy) не защищает вложенные объекты",
+      problem: "Spread копирует только первый уровень. Вложенные объекты — те же ссылки. Мутация вложенного объекта портит оригинал.",
+      code: `const [state, setState] = useState({ user: { name: 'Alice' } });
+const newState = { ...state };
+newState.user.name = 'Bob'; // ❌ мутирует оригинал state.user!
+setState(newState);`,
+      explanation: "Spread делает shallow copy. `{ ...state }` копирует только верхний уровень. `state.user` и `newState.user` — один и тот же объект. Мутация newState.user меняет оригинальный state.user.",
+      fix: "Копируй каждый уровень: `{ ...state, user: { ...state.user, name: 'Bob' }}`. Или используй structuredClone для глубокого копирования (медленно), или Immer."
+    }
+  ]}
+/>

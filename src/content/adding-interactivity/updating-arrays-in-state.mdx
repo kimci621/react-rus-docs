@@ -1,0 +1,146 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Обновление массивов в state
+
+Массивы в JavaScript мутабельны, но в React-состоянии их нужно рассматривать как иммутабельные. Как и с объектами: хочешь обновить — создай новый массив.
+
+## Обновление массивов без мутации
+
+**Относись к массивам в state как к read-only.** Никаких `arr[0] = 'bird'`, `push()`, `pop()`, `splice()`. Вместо этого — методы, возвращающие новый массив.
+
+| Операция | ❌ Избегай (мутирует) | ✅ Используй (новый массив) |
+|---|---|---|
+| Добавить | `push`, `unshift` | `[...arr, item]`, `[item, ...arr]` |
+| Удалить | `pop`, `shift`, `splice` | `filter`, `slice` |
+| Заменить | `splice`, `arr[i] = x` | `map` |
+| Сортировать | `reverse`, `sort` | скопируй сначала: `[...arr].sort()` |
+
+> ⚠️ `slice` (без p!) — копирует массив. `splice` (с p!) — **мутирует** (вставляет/удаляет элементы). В React используй `slice`.
+
+## Добавление в массив
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+let nextId = 0;
+
+export default function List() {
+  const [name, setName] = useState('');
+  const [artists, setArtists] = useState([]);
+
+  return (
+    <>
+      <h1>Великие скульпторы</h1>
+      <input value={name} onChange={e => setName(e.target.value)} placeholder="Имя" />
+      <button onClick={() => {
+        setArtists([...artists, { id: nextId++, name }]);
+        setName('');
+      }}>Добавить</button>
+      <ul>
+        {artists.map(a => <li key={a.id}>{a.name}</li>)}
+      </ul>
+    </>
+  );
+}`,
+  }}
+/>
+
+## Удаление из массива
+
+Используй `filter` для создания нового массива без удаляемого элемента:
+
+```jsx
+setArtists(artists.filter(a => a.id !== artist.id));
+```
+
+## Замена элемента
+
+Используй `map`:
+
+```jsx
+setArtists(artists.map(a => 
+  a.id === artist.id ? { ...a, name: newName } : a
+));
+```
+
+## Вставка в середину
+
+Комбинируй `slice` и spread:
+
+```jsx
+setArtists([
+  ...artists.slice(0, insertAt),
+  newItem,
+  ...artists.slice(insertAt)
+]);
+```
+
+## Immer для массивов
+
+Immer позволяет использовать мутирующие методы, но под капотом создаёт новую копию:
+
+```jsx
+import { useImmer } from 'use-immer';
+setArtists(draft => {
+  draft.push({ id: nextId++, name }); // выглядит как push, но безопасно
+});
+```
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Почему нельзя использовать `sort()` напрямую на массиве из state?",
+      options: [
+        "A: sort() не работает с React-состоянием — он асинхронный",
+        "B: sort() мутирует исходный массив и возвращает его же; React не видит изменения ссылки и не ререндерит",
+        "C: React запрещает сортировку — нужно сортировать на сервере",
+        "D: sort() работает только с примитивами, но не с объектами"
+      ],
+      correctIndex: 1,
+      explanation: "sort() мутирует массив на месте и возвращает тот же массив (ту же ссылку). React не видит изменения → ререндер не происходит → UI не обновляется. Правильно: `setItems([...items].sort())` — сначала копия, потом сортировка копии, новая ссылка."
+    },
+    {
+      id: "q2",
+      question: "Чем `splice` отличается от `slice` и почему в React важен `slice`?",
+      options: [
+        "A: Это одно и то же — разное название для обратной совместимости",
+        "B: splice мутирует исходный массив (вставляет/удаляет); slice возвращает новый массив (копию части). Для иммутабельности нужен slice",
+        "C: splice — для строк, slice — для массивов",
+        "D: splice работает только в Node.js, slice — в браузере"
+      ],
+      correctIndex: 1,
+      explanation: "splice(start, deleteCount, ...items) изменяет исходный массив и возвращает удалённые элементы. slice(start, end) возвращает новый массив-копию, не трогая оригинал. В React для иммутабельности всегда нужен slice. Мнемоника: slice — без 'p' как 'pure' (чистый)."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "Забытый key после сортировки/фильтрации",
+      problem: "После сортировки массива элементы списка теряют фокус ввода, анимации сбрасываются, локальное состояние «перескакивает».",
+      code: `// ❌ Сортировка + индекс как key = катастрофа
+{items.sort(...).map((item, i) => <Input key={i} />)}`,
+      explanation: "sort() меняет порядок элементов. Index как key теперь указывает на другой элемент данных. React думает, что это тот же элемент с новыми данными → состояние (фокус, ввод) перескакивает.",
+      fix: "Используй стабильный ID как key. Сортируй копию массива перед рендером: `[...items].sort().map(item => <Input key={item.id} />)`. ID гарантирует, что React правильно сопоставит элементы."
+    },
+    {
+      title: "Использование push внутри setState без создания нового массива",
+      problem: "Разработчик делает `arr.push(item); setState(arr)` — ререндер не происходит.",
+      code: `function handleAdd() {
+  items.push(newItem); // ❌ мутация
+  setItems(items);     // та же ссылка → React игнорирует
+}`,
+      explanation: "push мутирует массив и возвращает длину, а не новый массив. Ссылка остаётся прежней → React bail-out → ререндера нет. Пользователь не видит новый элемент, пока не произойдёт ререндер по другой причине.",
+      fix: "`setItems([...items, newItem])` — spread создаёт новый массив с новой ссылкой. Или `setItems(prev => [...prev, newItem])` с функциональной формой."
+    }
+  ]}
+/>

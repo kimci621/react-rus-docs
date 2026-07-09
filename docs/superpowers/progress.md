@@ -29,9 +29,19 @@
 | editor-setup | ⬜ |
 | react-devtools | ⬜ |
 
-## Фаза 2: DESCRIBING THE UI (9 страниц)
+## Фаза 2: DESCRIBING THE UI (9 страниц) ✅
 
-⬜ Все 9 страниц
+| Страница | Статус |
+|----------|--------|
+| your-first-component | ✅ |
+| importing-exporting | ✅ |
+| writing-markup-with-jsx | ✅ |
+| javascript-in-jsx | ✅ |
+| passing-props | ✅ |
+| conditional-rendering | ✅ |
+| rendering-lists | ✅ |
+| keeping-components-pure | ✅ |
+| your-ui-as-a-tree | ✅ |
 
 ## Фаза 3: ADDING INTERACTIVITY (7 страниц)
 
