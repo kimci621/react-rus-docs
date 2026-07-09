@@ -1,0 +1,188 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Установка
+
+React с самого начала проектировался для постепенного внедрения. Ты можешь использовать React как в минимальном объёме, так и на полную мощность. Хочешь попробовать React, добавить интерактивности на HTML-страницу или запустить сложное приложение — этот раздел поможет начать.
+
+## Попробовать React
+
+Чтобы просто поиграться с React, ничего устанавливать не нужно. Попробуй отредактировать код прямо в песочнице:
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+export default function Greeting() {
+  const [name, setName] = useState('');
+
+  return (
+    <div>
+      <h1>Привет, {name || 'Мир'}!</h1>
+      <input
+        value={name}
+        onChange={e => setName(e.target.value)}
+        placeholder="Введи имя"
+      />
+    </div>
+  );
+}`,
+  }}
+/>
+
+Большинство страниц документации React содержат такие песочницы. За пределами документации есть множество онлайн-песочниц с поддержкой React: [CodeSandbox](https://codesandbox.io/s/new), [StackBlitz](https://stackblitz.com/fork/react) или [CodePen](https://codepen.io/pen?template=QWYVwWN).
+
+Чтобы попробовать React локально на своём компьютере, [скачай этот HTML-файл](https://gist.githubusercontent.com/gaearon/0275b1e1518599bbeafcde4722e79ed1/raw/db72dcbf3384ee1708c4a07d3be79860db04bff0/example.html). Открой его в редакторе и в браузере — это минимальный HTML-файл с React, подключённым через CDN. Никакой сборки, никаких инструментов — чистый старт.
+
+## Создание React-приложения
+
+Если ты хочешь начать новый проект на React, используй [рекомендованный фреймворк](/learn/creating-a-react-app). На момент написания документации официально рекомендуются:
+
+- **Next.js** — полноценный фреймворк с рендерингом на сервере (SSR), статической генерацией (SSG), файловой маршрутизацией и множеством оптимизаций из коробки
+- **Remix** — фреймворк, основанный на Web стандартах (Fetch API, FormData), с фокусом на progressive enhancement
+- **Gatsby** — фреймворк для статических сайтов с GraphQL-слоем данных
+- **Expo** (для React Native) — мобильная разработка
+
+Быстрый старт с фреймворком:
+
+```bash
+# Next.js
+npx create-next-app@latest my-app
+
+# Remix
+npx create-remix@latest
+
+# Vite + React (лёгкий вариант без фреймворка)
+npm create vite@latest my-app -- --template react
+```
+
+### Почему фреймворк, а не голый React?
+
+Голый React — это библиотека только для UI. Для production-приложения потребуются:
+- **Роутинг** (React Router или файловый роутинг фреймворка)
+- **Сборка** (Webpack, Vite, Turbopack — фреймворки настраивают автоматически)
+- **Получение данных** (загрузка на сервере vs на клиенте)
+- **Code splitting** (разделение JS-бандла)
+- **Оптимизации** (минификация, tree shaking, сжатие изображений)
+
+Фреймворк даёт всё это из коробки и позволяет сосредоточиться на коде, а не на конфигурации.
+
+## Сборка React-приложения с нуля
+
+Если фреймворк не подходит для твоего проекта, ты предпочитаешь собрать свой стек самостоятельно или просто хочешь изучить внутреннее устройство React-приложения — собери [React-приложение с нуля](/learn/build-a-react-app-from-scratch).
+
+Минимальный набор для самостоятельной сборки:
+
+```bash
+# package.json
+{
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "@vitejs/plugin-react": "^4.0.0"
+  }
+}
+```
+
+И конфиг Vite:
+
+```js
+// vite.config.js
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+});
+```
+
+## Добавление React в существующий проект
+
+Если хочешь попробовать React в существующем приложении или на сайте, можно [добавить React в существующий проект](/learn/add-react-to-an-existing-project). React не требует полной переработки кодовой базы — ты можешь начать с одной кнопки, одного виджета или одной страницы.
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Почему официальная документация React рекомендует начинать новый проект с фреймворка (Next.js, Remix), а не с голого React?",
+      options: [
+        "A: Голый React работает медленнее, чем React внутри фреймворка",
+        "B: Фреймворк предоставляет роутинг, сборку, code splitting и другие возможности, необходимые для production-приложения",
+        "C: React без фреймворка нельзя деплоить — облачные провайдеры требуют фреймворк",
+        "D: Это маркетинговое соглашение между командой React и разработчиками фреймворков"
+      ],
+      correctIndex: 1,
+      explanation: "React — это библиотека для построения UI. Всё остальное (роутинг, сборка, загрузка данных, оптимизации) нужно настраивать отдельно. Фреймворк предоставляет проверенное, согласованное решение «из коробки», позволяя разработчику сосредоточиться на бизнес-логике, а не на конфигурации инструментов."
+    },
+    {
+      id: "q2",
+      question: "Можно ли добавить React-компонент на существующий сайт, построенный на jQuery или Vanilla JS?",
+      options: [
+        "A: Нет, React требует полной переработки всего фронтенда",
+        "B: Да, с помощью createRoot можно вмонтировать React-компонент в любой DOM-элемент",
+        "C: Да, но только если сайт использует ES-модули",
+        "D: Только через iframe — React не может сосуществовать с другими библиотеками в одном DOM"
+      ],
+      correctIndex: 1,
+      explanation: "React спроектирован для постепенного внедрения. createRoot(document.getElementById('container')).render(<MyComponent />) вмонтирует React-дерево в конкретный DOM-узел. Можно иметь несколько независимых React-«островков» на одной странице, каждый со своим createRoot. Это работает даже на страницах с jQuery — они не конфликтуют."
+    },
+    {
+      id: "q3",
+      question: "Какая минимальная конфигурация нужна для запуска React-приложения без фреймворка?",
+      options: [
+        "A: Только файл index.html с подключением React через CDN — больше ничего не нужно",
+        "B: Node.js, npm, webpack.config.js, babel.config.js, package.json с react и react-dom",
+        "C: Bundler (Vite/Webpack) + react + react-dom + плагин для JSX-трансформации",
+        "D: Достаточно установить React глобально через npm install -g react"
+      ],
+      correctIndex: 2,
+      explanation: "JSX — не нативный JavaScript, его нужно транспилировать. Для этого нужен bundler (Vite, Webpack, Parcel) с плагином для JSX-трансформации (Babel с @babel/preset-react или @vitejs/plugin-react). Без этого шага браузер не поймёт синтаксис <Component />."
+    },
+    {
+      id: "q4",
+      question: "В чём ключевое отличие create-next-app от npm create vite@latest --template react?",
+      options: [
+        "A: Next.js использует другой движок React, оптимизированный под серверный рендеринг",
+        "B: create-next-app даёт полноценный фреймворк с SSR, файловым роутингом и оптимизациями; Vite — только сборщик с минимальным React-шаблоном",
+        "C: Vite работает быстрее Next.js в режиме разработки за счёт нативного ESM",
+        "D: create-next-app автоматически деплоит приложение на Vercel, а Vite — нет"
+      ],
+      correctIndex: 1,
+      explanation: "create-next-app создаёт приложение на Next.js — фреймворке, который включает серверный рендеринг, файловую маршрутизацию, API-роуты, оптимизацию изображений, middleware и многое другое. Vite + React — это просто сборщик (bundler) с поддержкой React; роутинг, загрузку данных и другие функции нужно добавлять отдельно."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "Конфликт версий React при использовании CDN",
+      problem: "При подключении React через несколько CDN-ссылок или при смешивании CDN и npm-пакетов возникает ошибка «Invalid hook call» или дублирование экземпляров React в бандле.",
+      code: `<!-- index.html -->
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@19/umd/react-dom.development.js"></script>
+<!-- ❌ react v18 + react-dom v19 — несовместимы! -->`,
+      explanation: "react и react-dom должны быть строго одной версии. React использует внутренний контекст (Dispatcher), который должен быть общим для react и react-dom. Разные версии создают разные экземпляры этого контекста, и хуки перестают работать. Та же проблема возникает при множественных копиях React в бандле (например, если и приложение, и библиотека бандлят свой React).",
+      fix: "Всегда указывай одинаковые версии react и react-dom. При использовании CDN — явно задавай версию (react@19). При использовании bundler'а — проверяй package.json и используй `npm ls react` для поиска дубликатов."
+    },
+    {
+      title: "Забытый 'use client' в Next.js App Router",
+      problem: "При переносе React-компонента в Next.js App Router возникает ошибка гидрации или «useState is not defined». Компонент с состоянием или эффектами выполняется на сервере, где этих API нет.",
+      code: `// ❌ Ошибка в Next.js App Router
+export default function Counter() {
+  const [count, setCount] = useState(0); // Error: useState is not a function
+  return <button onClick={() => setCount(count + 1)}>{count}</button>;
+}`,
+      explanation: "В Next.js App Router все компоненты по умолчанию — Server Components. Они рендерятся на сервере, где нет состояния, эффектов и браузерных API. Директива 'use client' помечает компонент как клиентский, разрешая использование хуков и браузерных API.",
+      fix: "Добавь 'use client' в первой строке файла: `'use client';` — это граница между серверным и клиентским кодом. Альтернативно, вынеси интерактивную логику в отдельный клиентский компонент, а контейнер оставь серверным."
+    }
+  ]}
+/>

@@ -1,0 +1,244 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# React Developer Tools
+
+React Developer Tools — расширение, позволяющее инспектировать React-[компоненты](/learn/your-first-component), редактировать [props](/learn/passing-props-to-a-component) и [state](/learn/state-a-components-memory), а также находить проблемы с производительностью. Это must-have инструмент для каждого React-разработчика.
+
+## Браузерное расширение
+
+Самый простой способ отлаживать сайты на React — установить браузерное расширение React Developer Tools. Оно доступно для популярных браузеров:
+
+- [Установить для **Chrome**](https://chrome.google.com/webstore/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi?hl=en)
+- [Установить для **Firefox**](https://addons.mozilla.org/en-US/firefox/addon/react-devtools/)
+- [Установить для **Edge**](https://microsoftedge.microsoft.com/addons/detail/react-developer-tools/gpphkfbcpidddadnkolkpfckpihlkkil)
+
+После установки, зайдя на сайт, **построенный на React**, ты увидишь две новые вкладки в инструментах разработчика: **Components** и **Profiler**.
+
+![React Developer Tools extension](/images/docs/react-devtools-extension.png)
+
+### Вкладка Components
+
+Вкладка Components показывает дерево React-компонентов — так, как их видит React, а не как они выглядят в DOM. Ты можешь:
+
+- **Инспектировать** дерево компонентов — выбрать любой компонент и увидеть его props, state, hooks, контекст
+- **Редактировать** props и state прямо в DevTools — менять значения и смотреть, как реагирует UI
+- **Искать** компоненты по имени (Ctrl+F / Cmd+F)
+- **Копировать** props/state в буфер обмена
+- **Приостанавливать** (suspend) компонент для отладки Suspense-границ
+
+### Вкладка Profiler
+
+Profiler записывает информацию о каждом рендере: какие компоненты перерендерились, сколько времени занял рендер, и **почему** компонент перерендерился. Это основной инструмент для поиска узких мест производительности.
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState, Profiler } from 'react';
+
+function onRender(id, phase, actualDuration) {
+  console.log(\`\${id} (\${phase}): \${actualDuration}ms\`);
+}
+
+function ExpensiveList({ count }) {
+  const items = [];
+  for (let i = 0; i < count; i++) {
+    items.push(<li key={i}>Item {i}</li>);
+  }
+  return <ul>{items}</ul>;
+}
+
+export default function App() {
+  const [count, setCount] = useState(100);
+  return (
+    <Profiler id="App" onRender={onRender}>
+      <h1>Profiler Demo</h1>
+      <button onClick={() => setCount(c => c * 2)}>
+        Удвоить: {count}
+      </button>
+      <ExpensiveList count={count} />
+    </Profiler>
+  );
+}`
+  }}
+/>
+
+Profiler помогает ответить на вопросы:
+- Почему этот компонент перерендерился, хотя его props не изменились?
+- Какой компонент самый медленный в дереве?
+- Не перерендеривается ли компонент чаще, чем нужно?
+
+## Safari и другие браузеры
+
+Для браузеров без официального расширения (например, Safari) установи пакет `react-devtools` глобально:
+
+```bash
+# Yarn
+yarn global add react-devtools
+
+# npm
+npm install -g react-devtools
+```
+
+Затем запусти DevTools из терминала:
+
+```bash
+react-devtools
+```
+
+И подключи свой сайт, добавив `<script>` тег в начало `<head>` страницы:
+
+```html
+<html>
+  <head>
+    <script src="http://localhost:8097"></script>
+    <!-- остальные скрипты -->
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+```
+
+Перезагрузи сайт в браузере — standalone-версия DevTools подключится к твоему приложению.
+
+## Мобильная разработка (React Native)
+
+Для инспектирования приложений на [React Native](https://reactnative.dev/) используй [React Native DevTools](https://reactnative.dev/docs/react-native-devtools) — встроенный отладчик с глубокой интеграцией React Developer Tools. Все функции работают идентично браузерному расширению, включая подсветку нативных элементов и их выбор.
+
+[Подробнее об отладке в React Native.](https://reactnative.dev/docs/debugging)
+
+> Для версий React Native ниже 0.76 используй standalone-сборку React DevTools по инструкции [Safari и другие браузеры](#safari-и-другие-браузеры) выше.
+
+## Возможности для продвинутой отладки
+
+### Настройка Highlight updates
+
+Включи в DevTools (Components → Settings → Highlight updates when components render) — и при каждом ререндере компоненты будут мигать цветной рамкой. Цвет зависит от частоты обновлений:
+
+- **Зелёный** — редкие обновления
+- **Жёлтый** — частые обновления (возможная проблема)
+- **Красный** — очень частые обновления (почти наверняка проблема)
+
+Это быстрый способ визуально найти компоненты, которые перерендериваются слишком часто.
+
+### Проверка исходного кода компонента
+
+В DevTools можно кликнуть на исходный код компонента (кнопка `<>` справа от имени) и перейти к месту его объявления в исходниках. Работает с source maps — если твой bundler их генерирует.
+
+### Force re-render и Suspend
+
+- **Force re-render** — принудительно перерендерить выбранный компонент (полезно для проверки идемпотентности и чистоты)
+- **Suspend** — симулировать приостановку компонента для отладки Suspense и lazy-загрузки
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Что показывает вкладка Components в React DevTools, чего не видно в обычном DOM-инспекторе браузера?",
+      options: [
+        "A: Исходный код компонента на JavaScript",
+        "B: Дерево React-компонентов (а не DOM-элементов), их props, state, hooks и контекст",
+        "C: Сетевые запросы, которые делает компонент",
+        "D: CSS-стили, применённые к каждому компоненту"
+      ],
+      correctIndex: 1,
+      explanation: "DOM-инспектор показывает результат рендеринга — HTML-элементы. Components в DevTools показывает логическое дерево React-компонентов: ты видишь, какой компонент что рендерит (а не какие div'ы получились), какие props он получил, какой у него state, какие хуки вызваны и какие контексты доступны. Это совершенно другой уровень абстракции."
+    },
+    {
+      id: "q2",
+      question: "Вкладка Profiler в DevTools записывает причину ререндера. Какая из ситуаций НЕ будет показана как причина?",
+      options: [
+        "A: Ререндер из-за изменения props родительского компонента",
+        "B: Ререндер из-за вызова setState внутри компонента",
+        "C: Ререндер из-за изменения контекста (useContext)",
+        "D: Ререндер из-за изменения DOM-атрибута через Vanilla JS вне React-дерева"
+      ],
+      correctIndex: 3,
+      explanation: "React не знает о прямых манипуляциях с DOM вне своего дерева. Изменение DOM-атрибута через Vanilla JS (например, document.querySelector().setAttribute()) не создаёт событие в системе React и не вызывает ререндер. Profiler показывает причины, связанные с React-системой: props, state, context, hooks changes, parent re-render."
+    },
+    {
+      id: "q3",
+      question: "Standalone-версия React DevTools (react-devtools npm-пакет) подключается к приложению через WebSocket на порту 8097. Что будет, если этот порт занят?",
+      options: [
+        "A: DevTools автоматически найдут свободный порт и напечатают его в консоли",
+        "B: Приложение не запустится — ошибка EADDRINUSE",
+        "C: DevTools будут работать через отдельный iframe, порт не понадобится",
+        "D: Подключение произойдёт через HTTP на порту 8097, WebSocket не используется"
+      ],
+      correctIndex: 0,
+      explanation: "react-devtools запускает сервер на порту 8097 по умолчанию, но если порт занят — автоматически выбирает следующий свободный и выводит сообщение с новым портом. Скрипт на странице нужно обновить: `<script src='http://localhost:<новый-порт>'></script>`."
+    },
+    {
+      id: "q4",
+      question: "Функция Highlight updates в DevTools показывает зелёный/жёлтый/красный цвета. По какому критерию определяется цвет?",
+      options: [
+        "A: По абсолютному времени рендера компонента",
+        "B: По относительной частоте обновлений компонента среди всех компонентов на странице",
+        "C: По количеству перерендеров за последнюю секунду",
+        "D: По глубине компонента в дереве"
+      ],
+      correctIndex: 1,
+      explanation: "Цвет отражает относительную частоту обновлений: компонент сравнивается с другими компонентами на странице. Зелёный — реже среднего, жёлтый — чаще среднего, красный — один из самых часто обновляемых. Абсолютное число зависит от конкретной страницы, поэтому один и тот же компонент может быть зелёным на лёгкой странице и красным на тяжёлой."
+    },
+    {
+      id: "q5",
+      question: "Ты редактируешь prop компонента прямо в DevTools (Components → props → редактировать значение). Что происходит в React после этого?",
+      options: [
+        "A: Изменённый prop сохраняется в исходном коде и остаётся после перезагрузки",
+        "B: React вызывает ререндер только этого компонента с новым значением prop",
+        "C: React пересоздаёт всё дерево начиная с корня, передавая новый prop",
+        "D: Новое значение prop переопределяет только локальное состояние компонента, но не приходит от родителя"
+      ],
+      correctIndex: 1,
+      explanation: "DevTools используют внутренний механизм React для переопределения пропсов на лету. React перерендеривает целевой компонент (и его поддерево) с новым значением prop, НЕ затрагивая родителя. После перезагрузки страницы изменения пропадают — это работает только в runtime."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "DevTools не видят React-приложение (серая иконка)",
+      problem: "Расширение React DevTools установлено, но при открытии сайта на React иконка расширения остаётся серой. Вкладки Components и Profiler не появляются в инструментах разработчика.",
+      code: `// Иконка DevTools серая → возможные причины:
+// 1. Сайт собран в production-режиме без source maps
+// 2. React не загрузился (ошибка в бандле)
+// 3. Используется несколько копий React в бандле
+// 4. Страница не использует React вообще`,
+      explanation: "Серая иконка означает, что расширение не обнаружило React на странице. Самая частая причина — production-сборка без специального флага. Для работы DevTools React должен быть собран в development-режиме или в production должен быть добавлен специальный скрипт инициализации.",
+      fix: "1) Проверь, что проект запущен в dev-режиме (npm run dev). 2) Проверь на заведомо рабочем React-сайте (react.dev). 3) Загляни в консоль браузера — возможно, ошибка загрузки бандла. 4) Для продакшена: установи `__REACT_DEVTOOLS_GLOBAL_HOOK__` до загрузки React."
+    },
+    {
+      title: "Невозможно найти компонент в огромном дереве DevTools",
+      problem: "В большом приложении дерево компонентов содержит сотни узлов. Найти конкретный компонент, отвечающий за определённый элемент интерфейса, крайне сложно.",
+      code: `// Приём: используй React DevTools "Select element" (стрелка в углу)
+// 1. Нажми на иконку прицела в DevTools
+// 2. Наведи на элемент интерфейса в браузере
+// 3. DevTools автоматически раскроет дерево до нужного компонента`,
+      explanation: "Многие разработчики пытаются искать компонент, раскрывая дерево вручную. Но в DevTools есть кнопка «Select element» (иконка прицела/стрелки), которая работает как инспектор элементов браузера, но для React-дерева: наводишь на UI → компонент подсвечивается и находится в дереве.",
+      fix: "1) Используй Select element (первая кнопка в Components). 2) Ctrl+F / Cmd+F для поиска по имени компонента. 3) Добавь компонентам displayName для читаемых имён: `Component.displayName = 'UserProfileCard'`. 4) Используй фильтр в Components для скрытия DOM-элементов."
+    },
+    {
+      title: "Profiler показывает рендер, но причина 'unknown' или 'parent re-render' без видимой причины",
+      problem: "В Profiler видно, что компонент перерендерился, но в столбце 'Reason' указано 'parent re-render', хотя родитель, казалось бы, не менялся.",
+      code: `function Parent() {
+  const [count, setCount] = useState(0);
+  return (
+    <div>
+      <button onClick={() => setCount(c => c + 1)}>+1</button>
+      <Child /> {/* ← ререндерится при каждом клике! */}
+    </div>
+  );
+}
+
+const Child = () => <div>I re-render too</div>;`,
+      explanation: "По умолчанию React ререндерит все дочерние компоненты при ререндере родителя, даже если их props не изменились. Это не баг — это дизайн React: ререндер рекурсивно спускается по дереву. React делает это, потому что props — не единственная причина изменения вывода (есть контекст, хуки), и проверить «изменился ли вывод» можно только вызвав компонент.",
+      fix: "Оберни Child в React.memo: `const Child = React.memo(() => <div>I re-render too</div>)`. Тогда React сравнит props (в данном случае их нет — undefined === undefined) и пропустит ререндер. Для классовых компонентов аналог — PureComponent или shouldComponentUpdate."
+    }
+  ]}
+/>
