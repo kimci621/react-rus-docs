@@ -1,0 +1,111 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Вынос логики state в reducer
+
+Когда логика обновления state становится сложной (множественные взаимосвязанные поля, последовательности операций) — `useReducer` помогает организовать код.
+
+## useState vs useReducer
+
+**useState** — хорошо для простых независимых значений.
+**useReducer** — когда следующее состояние зависит от предыдущего по сложной логике, или несколько полей обновляются вместе.
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useReducer } from 'react';
+
+const initialState = { tasks: [], nextId: 0 };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'added':
+      return {
+        tasks: [...state.tasks, { id: state.nextId, text: action.text, done: false }],
+        nextId: state.nextId + 1,
+      };
+    case 'toggled':
+      return {
+        ...state,
+        tasks: state.tasks.map(t => t.id === action.id ? { ...t, done: !t.done } : t),
+      };
+    case 'deleted':
+      return { ...state, tasks: state.tasks.filter(t => t.id !== action.id) };
+    default:
+      throw new Error('Unknown action: ' + action.type);
+  }
+}
+
+export default function TaskApp() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  return (
+    <div>
+      <AddTask onAdd={text => dispatch({ type: 'added', text })} />
+      <TaskList tasks={state.tasks}
+        onToggle={id => dispatch({ type: 'toggled', id })}
+        onDelete={id => dispatch({ type: 'deleted', id })} />
+    </div>
+  );
+}
+
+function AddTask({ onAdd }) {
+  const [text, setText] = React.useState('');
+  return (
+    <div>
+      <input value={text} onChange={e => setText(e.target.value)} />
+      <button onClick={() => { setText(''); onAdd(text); }}>Добавить</button>
+    </div>
+  );
+}
+function TaskList({ tasks, onToggle, onDelete }) {
+  return (
+    <ul>
+      {tasks.map(t => (
+        <li key={t.id}>
+          <span onClick={() => onToggle(t.id)} style={{ textDecoration: t.done ? 'line-through' : 'none', cursor: 'pointer' }}>
+            {t.text}
+          </span>
+          <button onClick={() => onDelete(t.id)}>✕</button>
+        </li>
+      ))}
+    </ul>
+  );
+}`,
+  }}
+/>
+
+Reducer — чистая функция: `(state, action) => newState`. Преимущества:
+- Вся логика обновлений в одном месте
+- Действия описывают намерение пользователя (`'added'`, `'toggled'`)
+- Легко тестировать (чистая функция!)
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Когда стоит использовать useReducer вместо useState?",
+      options: [
+        "A: Всегда — useReducer это современная замена useState",
+        "B: Когда несколько переменных state обновляются вместе по сложной логике, или следующее состояние зависит от предыдущего нелинейно",
+        "C: Только когда state — объект или массив",
+        "D: Когда компонент имеет более 3 переменных state"
+      ],
+      correctIndex: 1,
+      explanation: "useReducer — не замена useState, а инструмент для сложной логики. Ключевой сигнал: несколько setState в одном обработчике, которые должны быть атомарными. Или когда next state зависит от previous state сложным образом. Для простых случаев useState проще."
+    },
+    {
+      id: "q2",
+      question: "Почему reducer должен быть чистой функцией?",
+      options: [
+        "A: React кеширует результаты reducer'а между вызовами",
+        "B: В Strict Mode React вызывает reducer дважды для проверки; нечистая функция даст разные результаты и сломает состояние",
+        "C: Reducer асинхронный и может выполняться в разном порядке",
+        "D: Чистые функции быстрее работают в V8"
+      ],
+      correctIndex: 1,
+      explanation: "Как и рендер, reducer должен быть чистым: одинаковые входы → одинаковый выход, без побочных эффектов. Strict Mode дважды вызывает reducer — мутации (API-запросы, изменение внешних переменных) удвоятся. Reducer — это чистое вычисление следующего состояния."
+    }
+  ]}
+/>

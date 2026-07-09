@@ -1,0 +1,108 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Реакция на ввод через state
+
+React управляет UI декларативно — ты описываешь *какое* состояние должно отображаться, а не *как* его изменить в ответ на действия. Вместо прямых манипуляций с DOM ты обновляешь state, и React перерисовывает UI.
+
+## Декларативный vs императивный UI
+
+**Императивный** подход (jQuery, vanilla JS): «Найди кнопку, добавь класс active, убери класс у других кнопок, поменяй текст...» — последовательность команд.
+
+**Декларативный** (React): «Опиши UI для каждого возможного состояния» — и React сам приведёт DOM в соответствие.
+
+## Мышление через состояния
+
+При создании интерактивного компонента продумай все визуальные состояния:
+
+1. Определи **все возможные состояния** компонента
+2. Определи **что вызывает переход** между состояниями
+3. Представь состояние через `useState` (один или несколько)
+4. Убери ненужные переменные состояния
+5. Соедини обработчики событий с setState
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+export default function QuizForm() {
+  const [answer, setAnswer] = useState('');
+  const [error, setError] = useState(null);
+  const [status, setStatus] = useState('typing'); // typing | submitting | success
+
+  if (status === 'success') {
+    return <h1>Спасибо за ответ!</h1>;
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setStatus('submitting');
+    try {
+      await submitForm(answer);
+      setStatus('success');
+    } catch (err) {
+      setStatus('typing');
+      setError(err.message);
+    }
+  }
+
+  return (
+    <>
+      <h2>Викторина</h2>
+      <p>Столица Франции?</p>
+      <form onSubmit={handleSubmit}>
+        <textarea value={answer} onChange={e => setAnswer(e.target.value)}
+          disabled={status === 'submitting'} />
+        <br />
+        <button disabled={answer.length === 0 || status === 'submitting'}>
+          Отправить
+        </button>
+        {error && <p style={{ color: '#EF5350' }}>{error}</p>}
+      </form>
+    </>
+  );
+}
+
+function submitForm(answer) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      answer.toLowerCase() === 'париж' ? resolve() : reject(new Error('Подумай ещё!'));
+    }, 1500);
+  });
+}`,
+  }}
+/>
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "В чём ключевое отличие декларативного подхода React от императивного подхода jQuery?",
+      options: [
+        "A: React быстрее jQuery из-за Virtual DOM",
+        "B: В императивном подходе ты пишешь «как» изменить UI (последовательность команд); в декларативном — «что» должно отображаться для каждого состояния",
+        "C: React использует JSX, jQuery — HTML",
+        "D: Декларативный подход не требует JavaScript"
+      ],
+      correctIndex: 1,
+      explanation: "Императивный: `$('.btn').addClass('active'); $('.panel').show()` — пошаговые мутации DOM. Декларативный: `{isActive && <Panel />}` — описание UI для каждого состояния. React сам вычисляет разницу и применяет минимальные DOM-операции."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[{
+    title: "Слишком много useState — дублирование состояний",
+    problem: "Компонент имеет множество useState, часть из которых — производные от других. Логика синхронизации состояний усложняется.",
+    code: `const [firstName, setFirstName] = useState('');
+const [lastName, setLastName] = useState('');
+const [fullName, setFullName] = useState(''); // ❌ производное!`,
+    explanation: "fullName всегда = firstName + lastName. Хранение производного состояния требует синхронизации через useEffect, что усложняет код и вызывает лишние ререндеры.",
+    fix: "Вычисляй производные данные в рендере: `const fullName = firstName + ' ' + lastName`. Это всегда актуально без дополнительных ререндеров."
+  }]}
+/>

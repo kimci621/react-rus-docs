@@ -1,0 +1,68 @@
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Удаление зависимостей Effect
+
+Иногда линтер `react-hooks/exhaustive-deps` требует добавить зависимости, которые приведут к бесконечному циклу или лишним перезапускам эффекта. Как это исправить правильно?
+
+## Не подавляй линтер!
+
+`// eslint-disable-next-line` — крайняя мера, почти всегда есть решение получше.
+
+## Стратегии удаления зависимостей
+
+### 1. Перенести код внутрь эффекта
+
+```jsx
+// ❌ Зависимость от функции снаружи
+function createOptions() { return { serverUrl }; }
+useEffect(() => { fetch(createOptions()) }, [createOptions]);
+
+// ✅ Перенести функцию внутрь эффекта
+useEffect(() => {
+  fetch({ serverUrl });
+}, [serverUrl]);
+```
+
+### 2. Вынести стабильную функцию за пределы компонента
+
+```jsx
+// Вне компонента — не реактивная
+function createOptions(serverUrl) { return { serverUrl }; }
+
+function Component({ serverUrl }) {
+  useEffect(() => { fetch(createOptions(serverUrl)) }, [serverUrl]);
+}
+```
+
+### 3. useCallback для стабилизации ссылки
+
+```jsx
+const fetchData = useCallback(() => fetch(serverUrl), [serverUrl]);
+useEffect(() => { fetchData(); }, [fetchData]);
+```
+
+### 4. Прочитать значение через ref (escape hatch)
+
+```jsx
+const serverUrlRef = useRef(serverUrl);
+serverUrlRef.current = serverUrl; // Всегда актуально, без ререндера
+useEffect(() => { fetch(serverUrlRef.current); }, []); // Нет зависимостей
+```
+
+## Проверь себя
+
+<QuizBlock
+  questions={[{
+    id: "q1",
+    question: "Почему подавление eslint-disable-next-line для exhaustive-deps — плохая практика?",
+    options: [
+      "A: ESLint — обязательный инструмент, отключение правил ломает CI",
+      "B: Это скрывает реальную проблему: эффект использует устаревшие значения из замыкания, и эти значения не обновятся при изменении",
+      "C: Отключение правил замедляет линтинг",
+      "D: React не запускает эффекты с отключённым правилом"
+    ],
+    correctIndex: 1,
+    explanation: "Правило exhaustive-deps указывает на реальную проблему: эффект ссылается на значения, которые могут измениться, но не перечислены в зависимостях. Без них эффект продолжает использовать устаревшие значения (stale closure). Игнорирование правила маскирует баг вместо его исправления."
+  }]}
+/>

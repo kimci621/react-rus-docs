@@ -1,0 +1,79 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Ссылки на значения через refs
+
+Когда нужно «запомнить» значение, но его изменение НЕ должно вызывать ререндер — используй `useRef`.
+
+## useRef: карман памяти без ререндера
+
+```jsx
+const ref = useRef(initialValue);
+// ref.current — значение, которое сохраняется между рендерами
+// Изменение ref.current НЕ вызывает ререндер
+```
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useRef, useState } from 'react';
+
+export default function Stopwatch() {
+  const [startTime, setStartTime] = useState(null);
+  const [now, setNow] = useState(null);
+  const intervalRef = useRef(null);
+
+  function handleStart() {
+    setStartTime(Date.now());
+    setNow(Date.now());
+    clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => setNow(Date.now()), 10);
+  }
+
+  function handleStop() {
+    clearInterval(intervalRef.current);
+  }
+
+  let secondsPassed = 0;
+  if (startTime && now) secondsPassed = (now - startTime) / 1000;
+
+  return (
+    <>
+      <h1>{secondsPassed.toFixed(3)} сек</h1>
+      <button onClick={handleStart}>Старт</button>
+      <button onClick={handleStop}>Стоп</button>
+    </>
+  );
+}`,
+  }}
+/>
+
+`intervalRef` хранит ID таймера. Его изменение не вызывает ререндер, но значение сохраняется и доступно для очистки.
+
+## Отличие ref от state
+
+| | State | Ref |
+|---|---|---|
+| Вызывает ререндер при изменении | ✅ | ❌ |
+| Сохраняется между рендерами | ✅ | ✅ |
+| Мутабельный (можно менять .current) | ❌ (иммутабельный) | ✅ |
+| Использование | Данные, влияющие на UI | «Закулисные» данные |
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Почему нельзя использовать ref для данных, влияющих на UI?",
+      options: [
+        "A: Ref не синхронизируется с Virtual DOM",
+        "B: Изменение ref.current не вызывает ререндер — UI не обновится",
+        "C: Ref хранит данные только один рендер",
+        "D: React блокирует чтение ref.current в JSX"
+      ],
+      correctIndex: 1,
+      explanation: "ref — это escape hatch. Изменение .current не вызывает ререндер. Если отобразить ref.current в JSX и изменить его — React не узнает об изменении, и UI останется прежним. Для данных, влияющих на UI — только state."
+    }
+  ]}
+/>

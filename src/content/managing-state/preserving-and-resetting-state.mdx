@@ -1,0 +1,70 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Сохранение и сброс state
+
+React сохраняет state компонента, пока он рендерится **в той же позиции** в дереве. State не привязан к компоненту как функции — он привязан к позиции в UI-дереве.
+
+## State привязан к позиции в дереве
+
+React знает, какой state какому компоненту принадлежит, по месту компонента в дереве рендера. Пока компонент на том же месте — state сохраняется.
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useState } from 'react';
+
+export default function App() {
+  const [showB, setShowB] = useState(true);
+  return (
+    <div>
+      <Counter />
+      {showB && <Counter />}
+      <button onClick={() => setShowB(!showB)}>
+        {showB ? 'Убрать второй' : 'Показать второй'}
+      </button>
+    </div>
+  );
+}
+
+function Counter() {
+  const [score, setScore] = useState(0);
+  return (
+    <div>
+      <h2>Счёт: {score}</h2>
+      <button onClick={() => setScore(s => s + 1)}>+1</button>
+    </div>
+  );
+}`,
+  }}
+/>
+
+При скрытии второго счётчика его state уничтожается. При повторном показе — начинается с 0.
+
+## Сброс state через key
+
+Чтобы сбросить state компонента, измени его key. React воспринимает другой key как другой компонент — старый удаляется, новый создаётся с чистым state.
+
+```jsx
+<Chat key={contact.id} contact={contact} />
+// При смене контакта Chat полностью сбрасывается
+```
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Два `<Counter />` на одном уровне. При удалении первого, что происходит со state второго?",
+      options: [
+        "A: Второй счётчик получает state первого",
+        "B: Второй счётчик сохраняет свой state — state привязан к позиции, а не к индексу",
+        "C: State второго сбрасывается",
+        "D: Зависит от того, есть ли key у счётчиков"
+      ],
+      correctIndex: 1,
+      explanation: "State привязан к позиции в дереве (ветка родитель → позиция). Если компоненты идентичны по типу и позиции (одинаковые родитель + позиция среди соседей), state сохраняется. При удалении первого второй не меняет позицию относительно родителя — его state остаётся."
+    }
+  ]}
+/>

@@ -1,0 +1,74 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+
+# Передача данных через Context
+
+Обычно данные передаются от родителя к потомку через props. Но для «глобальных» данных (тема, текущий пользователь, язык) пробрасывать props через каждый уровень неудобно. Context позволяет передать данные через всё дерево, минуя промежуточные компоненты.
+
+## Создание и использование Context
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { createContext, useContext, useState } from 'react';
+
+const ThemeContext = createContext(null);
+
+function App() {
+  const [theme, setTheme] = useState('dark');
+  return (
+    <ThemeContext.Provider value={theme}>
+      <Toolbar />
+      <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+        Переключить тему
+      </button>
+    </ThemeContext.Provider>
+  );
+}
+
+function Toolbar() {
+  return <ThemedButton />;
+}
+
+function ThemedButton() {
+  const theme = useContext(ThemeContext);
+  return (
+    <button style={{
+      background: theme === 'dark' ? '#1B1B1F' : '#FFF',
+      color: theme === 'dark' ? '#F5F6F7' : '#1B1B1F'
+    }}>
+      Тема: {theme}
+    </button>
+  );
+}
+
+export default App;`,
+  }}
+/>
+
+**Context = обход prop drilling.** Provider передаёт значение всем потомкам (на любую глубину). Потомки читают через `useContext`.
+
+## Когда использовать Context, а когда — нет
+
+- ✅ Тема, язык, авторизация — глобально для всего приложения
+- ✅ Данные, нужные многим компонентам на разных уровнях
+- ❌ Данные для пары соседних компонентов — используй подъём state
+- ❌ Часто меняющиеся данные — Context вызывает ререндер всех потребителей
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Почему Context не подходит для часто меняющихся данных (например, значение input каждую миллисекунду)?",
+      options: [
+        "A: Context игнорирует обновления чаще 60fps",
+        "B: Любое изменение Context вызывает ререндер ВСЕХ компонентов, использующих этот Context, даже если конкретному потребителю нужно другое поле",
+        "C: Context не поддерживает подписку на изменения — только начальное значение",
+        "D: Context работает только со статическими данными"
+      ],
+      correctIndex: 1,
+      explanation: "Context не имеет встроенной мемоизации или селекторов. При изменении любого поля в Context-значении все потребители ререндерятся. Решения: разбить на несколько Context'ов (ThemeContext, UserContext), использовать useMemo для стабилизации значений, или взять внешний state manager с селекторами (Zustand, Redux)."
+    }
+  ]}
+/>

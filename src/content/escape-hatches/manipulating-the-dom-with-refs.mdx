@@ -1,0 +1,72 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Манипуляции с DOM через refs
+
+React автоматически обновляет DOM в соответствии с выводом рендера. Но иногда нужен прямой доступ к DOM-узлу: фокус, скролл, измерение размеров.
+
+## ref на DOM-элемент
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { useRef } from 'react';
+
+export default function FocusInput() {
+  const inputRef = useRef(null);
+
+  function handleClick() {
+    inputRef.current.focus(); // Прямой доступ к DOM
+  }
+
+  return (
+    <>
+      <input ref={inputRef} placeholder="Фокус по кнопке" />
+      <button onClick={handleClick}>Фокусировать</button>
+    </>
+  );
+}`,
+  }}
+/>
+
+Передай `ref` в JSX-атрибут `ref`. После монтирования React установит `ref.current = DOM-узел`. При размонтировании — `ref.current = null`.
+
+## forwardRef: передача ref через компонент
+
+По умолчанию пользовательские компоненты не принимают ref. Чтобы пробросить ref дочернему DOM-узлу — оберни компонент в `forwardRef`:
+
+```jsx
+const MyInput = forwardRef((props, ref) => (
+  <input ref={ref} {...props} />
+));
+```
+
+## useImperativeHandle: кастомный API для ref
+
+Ограничить доступ к внутренностям компонента — предоставить только нужные методы:
+
+```jsx
+useImperativeHandle(ref, () => ({
+  focus: () => inputRef.current.focus(),
+  scrollToTop: () => {/* ... */}
+}), []);
+```
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "В какой момент ref.current становится доступным (не null)?",
+      options: [
+        "A: Сразу после вызова useRef — React предзаполняет ref",
+        "B: После того как React отрендерил компонент и закоммитил DOM — во время useEffect или после монтирования",
+        "C: Во время первого рендера — после return JSX",
+        "D: Только после вызова ref.current = ... вручную"
+      ],
+      correctIndex: 1,
+      explanation: "ref.current устанавливается перед вызовом useEffect (после фазы коммита). Во время рендера (тело компонента) ref.current ещё null. Правильное место для чтения/работы с ref — useEffect, обработчики событий, или callback-ref."
+    }
+  ]}
+/>

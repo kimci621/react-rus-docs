@@ -1,0 +1,71 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+
+# Возможно, Effect не нужен
+
+Частая ошибка новичков — использовать `useEffect` там, где он не нужен. Перед написанием useEffect подумай: можно ли решить задачу без него?
+
+## Случаи, где useEffect НЕ нужен
+
+### 1. Вычисление данных для рендера
+
+```jsx
+// ❌ Избыточно
+const [fullName, setFullName] = useState('');
+useEffect(() => setFullName(firstName + ' ' + lastName), [firstName, lastName]);
+
+// ✅ Прямо в рендере
+const fullName = firstName + ' ' + lastName;
+```
+
+### 2. Сброс state при изменении пропса
+
+```jsx
+// ❌ Избыточно
+useEffect(() => setComment(''), [userId]);
+
+// ✅ Используй key — React сам пересоздаст компонент
+<Profile key={userId} userId={userId} />
+```
+
+### 3. Цепочки эффектов
+
+```jsx
+// ❌ Каскад эффектов → множественные ререндеры
+useEffect(() => setA(1), [x]);
+useEffect(() => setB(a + 1), [a]);
+useEffect(() => setC(b + 1), [b]);
+
+// ✅ Вычисляй всё в рендере или в одном обработчике
+function handleChange() {
+  const a = 1; const b = a + 1; const c = b + 1;
+  setAll({ a, b, c });
+}
+```
+
+### 4. Реакция на пользовательское действие
+
+```jsx
+// ❌ Избыточно
+useEffect(() => { if (submitted) fetch('/api') }, [submitted]);
+
+// ✅ Прямо в обработчике
+function handleSubmit() { fetch('/api'); }
+```
+
+## Проверь себя
+
+<QuizBlock
+  questions={[{
+    id: "q1",
+    question: "Как переписать логику сброса формы при смене userId без useEffect?",
+    options: [
+      "A: Использовать shouldComponentUpdate",
+      "B: Передать userId как key компонента формы — React пересоздаст компонент с нуля, сбросив весь state",
+      "C: Использовать useMemo",
+      "D: Никак — useEffect обязателен для сброса state"
+    ],
+    correctIndex: 1,
+    explanation: "Key — это механизм React для идентификации компонента. При изменении key React уничтожает старый экземпляр и создаёт новый с чистым state. Это предпочтительнее, чем useEffect с setState: меньше кода, атомарнее, не требует отслеживания зависимостей."
+  }]}
+/>

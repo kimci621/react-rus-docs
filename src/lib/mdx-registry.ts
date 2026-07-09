@@ -45,6 +45,36 @@ const registry: Record<string, () => Promise<{ default: ComponentType }>> = {
     import('@/content/adding-interactivity/updating-objects-in-state.mdx'),
   'adding-interactivity/updating-arrays-in-state': () =>
     import('@/content/adding-interactivity/updating-arrays-in-state.mdx'),
+  'managing-state/reacting-to-input-with-state': () =>
+    import('@/content/managing-state/reacting-to-input-with-state.mdx'),
+  'managing-state/choosing-the-state-structure': () =>
+    import('@/content/managing-state/choosing-the-state-structure.mdx'),
+  'managing-state/sharing-state-between-components': () =>
+    import('@/content/managing-state/sharing-state-between-components.mdx'),
+  'managing-state/preserving-and-resetting-state': () =>
+    import('@/content/managing-state/preserving-and-resetting-state.mdx'),
+  'managing-state/extracting-state-logic-into-a-reducer': () =>
+    import('@/content/managing-state/extracting-state-logic-into-a-reducer.mdx'),
+  'managing-state/passing-data-deeply-with-context': () =>
+    import('@/content/managing-state/passing-data-deeply-with-context.mdx'),
+  'managing-state/scaling-up-with-reducer-and-context': () =>
+    import('@/content/managing-state/scaling-up-with-reducer-and-context.mdx'),
+  'escape-hatches/referencing-values-with-refs': () =>
+    import('@/content/escape-hatches/referencing-values-with-refs.mdx'),
+  'escape-hatches/manipulating-the-dom-with-refs': () =>
+    import('@/content/escape-hatches/manipulating-the-dom-with-refs.mdx'),
+  'escape-hatches/synchronizing-with-effects': () =>
+    import('@/content/escape-hatches/synchronizing-with-effects.mdx'),
+  'escape-hatches/you-might-not-need-an-effect': () =>
+    import('@/content/escape-hatches/you-might-not-need-an-effect.mdx'),
+  'escape-hatches/lifecycle-of-reactive-effects': () =>
+    import('@/content/escape-hatches/lifecycle-of-reactive-effects.mdx'),
+  'escape-hatches/separating-events-from-effects': () =>
+    import('@/content/escape-hatches/separating-events-from-effects.mdx'),
+  'escape-hatches/removing-effect-dependencies': () =>
+    import('@/content/escape-hatches/removing-effect-dependencies.mdx'),
+  'escape-hatches/reusing-logic-with-custom-hooks': () =>
+    import('@/content/escape-hatches/reusing-logic-with-custom-hooks.mdx'),
 };
 
 export async function getMdxPage(

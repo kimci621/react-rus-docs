@@ -1,0 +1,98 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+
+# Масштабирование с Reducer и Context
+
+Reducer + Context — мощная комбинация для управления сложным состоянием без внешних библиотек. Reducer инкапсулирует логику обновлений, Context доставляет состояние и dispatch через дерево.
+
+## Паттерн: Reducer + Context
+
+<SandpackBlock
+  files={{
+    '/App.js': `import { createContext, useContext, useReducer } from 'react';
+
+// 1. Context'ы
+const TasksContext = createContext(null);
+const TasksDispatchContext = createContext(null);
+
+// 2. Reducer
+function tasksReducer(tasks, action) {
+  switch (action.type) {
+    case 'added': return [...tasks, { id: action.id, text: action.text, done: false }];
+    case 'changed': return tasks.map(t => t.id === action.task.id ? action.task : t);
+    case 'deleted': return tasks.filter(t => t.id !== action.id);
+    default: throw new Error('Unknown action');
+  }
+}
+
+// 3. Provider-компонент
+function TasksProvider({ children }) {
+  const [tasks, dispatch] = useReducer(tasksReducer, initialTasks);
+  return (
+    <TasksContext.Provider value={tasks}>
+      <TasksDispatchContext.Provider value={dispatch}>
+        {children}
+      </TasksDispatchContext.Provider>
+    </TasksContext.Provider>
+  );
+}
+
+// 4. Кастомные хуки
+function useTasks() { return useContext(TasksContext); }
+function useTasksDispatch() { return useContext(TasksDispatchContext); }
+
+// Начальные данные
+const initialTasks = [
+  { id: 0, text: 'Изучить React', done: true },
+  { id: 1, text: 'Изучить Context + Reducer', done: false },
+];
+
+function TaskList() {
+  const tasks = useTasks();
+  return <ul>{tasks.map(t => <li key={t.id}>{t.text}</li>)}</ul>;
+}
+
+function AddTask() {
+  const dispatch = useTasksDispatch();
+  let nextId = 3;
+  return (
+    <button onClick={() => dispatch({ type: 'added', id: nextId++, text: 'Новая задача' })}>
+      Добавить
+    </button>
+  );
+}
+
+export default function App() {
+  return (
+    <TasksProvider>
+      <h1>Задачи</h1>
+      <AddTask />
+      <TaskList />
+    </TasksProvider>
+  );
+}`,
+  }}
+/>
+
+Эта архитектура:
+1. **Reducer** — вся логика обновлений в одном месте
+2. **Context** — доставка состояния и dispatch без prop drilling
+3. **Кастомные хуки** — инкапсулируют useContext для чистоты кода
+4. **Provider** — оборачивает часть дерева, которой нужны эти данные
+
+## Проверь себя
+
+<QuizBlock
+  questions={[{
+    id: "q1",
+    question: "Зачем разделять state и dispatch на два разных Context'а?",
+    options: [
+      "A: React требует разделения — нельзя передать объект с функциями через Context",
+      "B: Компонент, который только диспатчит действия, не должен ререндериться при изменении state. Разные Context'ы — независимые подписки",
+      "C: Это требование TypeScript для типизации",
+      "D: Два Context'а быстрее одного"
+    ],
+    correctIndex: 1,
+    explanation: "Если state и dispatch в одном Context — изменение state вызывает ререндер всех потребителей, включая тех, кто только диспатчит (им state не нужен). Разделение на два Context'а: TasksContext ререндерит только читателей state, TasksDispatchContext (значение — ссылка на dispatch, стабильная) практически не вызывает ререндеров."
+  }]}
+/>
