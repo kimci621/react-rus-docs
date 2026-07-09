@@ -1,0 +1,197 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Импорт и экспорт компонентов
+
+Магия компонентов — в их переиспользуемости: ты создаёшь компоненты, которые состоят из других компонентов. Но когда компонентов становится много, имеет смысл разделить их по разным файлам. Это делает файлы легко обозримыми, а компоненты — переиспользуемыми в разных местах.
+
+## Корневой файл компонента
+
+В предыдущей теме ты создал компонент `Profile` и компонент `Gallery`, который его рендерит. Оба они живут в **корневом файле компонента**, обычно `App.js`. В зависимости от настроек проекта корневой компонент может быть в другом файле. Если ты используешь фреймворк с файловой маршрутизацией (Next.js), корневой компонент свой для каждой страницы.
+
+## Экспорт и импорт компонента
+
+Что если в будущем ты захочешь изменить главный экран или разместить профили в другом месте? Логично вынести `Gallery` и `Profile` из корневого файла. Это сделает их модульными и переиспользуемыми. Перенос компонента — три шага:
+
+1. **Создать** новый JS-файл для компонентов
+2. **Экспортировать** функцию-компонент из этого файла (через default или named export)
+3. **Импортировать** компонент в файле, где он используется (соответствующим способом: default или named import)
+
+<SandpackBlock
+  files={{
+    '/App.js': `import Gallery from './Gallery.js';
+
+export default function App() {
+  return (
+    <Gallery />
+  );
+}`,
+    '/Gallery.js': `function Profile() {
+  return (
+    <img
+      src="https://i.imgur.com/QIrZWGIs.jpg"
+      alt="Alan L. Hart"
+    />
+  );
+}
+
+export default function Gallery() {
+  return (
+    <section>
+      <h1>Великие учёные</h1>
+      <Profile />
+      <Profile />
+      <Profile />
+    </section>
+  );
+}`,
+  }}
+/>
+
+Пример разбит на два файла:
+- `Gallery.js` — определяет `Profile` (не экспортируется, используется только внутри) и экспортирует `Gallery` как **default export**
+- `App.js` — импортирует `Gallery` как **default import** и экспортирует корневой `App`
+
+### Default vs Named экспорт
+
+В JavaScript есть два способа экспортировать значения: **default** и **named**. В одном файле может быть не больше одного **default** экспорта, но сколько угодно **named** экспортов.
+
+| Синтаксис | Экспорт | Импорт |
+|-----------|---------|--------|
+| Default | `export default function Button() {}` | `import Button from './Button.js';` |
+| Named | `export function Button() {}` | `import { Button } from './Button.js';` |
+
+Способ экспорта диктует способ импорта. Ошибка будет, если попытаться импортировать default как named или наоборот.
+
+При **default** импорте можно использовать любое имя после `import`. Например, `import Banana from './Button.js'` даст тот же default-экспорт. С **named** импортом имя должно совпадать с обеих сторон — поэтому они и называются *именованными*.
+
+**Обычно default export используют, когда файл экспортирует один компонент, а named — когда несколько.** Независимо от стиля, всегда давай осмысленные имена компонентам и файлам. Безымянные компоненты вроде `export default () => {}` усложняют отладку.
+
+## Экспорт нескольких компонентов из одного файла
+
+Что если нужно показать только `Profile`, без всей галереи? Можно экспортировать и `Profile`. Но в `Gallery.js` уже есть *default* экспорт, а двух default быть не может. Решение: добавить *named* экспорт для `Profile`:
+
+<SandpackBlock
+  files={{
+    '/App.js': `import Gallery from './Gallery.js';
+import { Profile } from './Gallery.js';
+
+export default function App() {
+  return (
+    <>
+      <Profile />
+      <Gallery />
+    </>
+  );
+}`,
+    '/Gallery.js': `export function Profile() {
+  return (
+    <img
+      src="https://i.imgur.com/QIrZWGIs.jpg"
+      alt="Alan L. Hart"
+    />
+  );
+}
+
+export default function Gallery() {
+  return (
+    <section>
+      <h1>Великие учёные</h1>
+      <Profile />
+      <Profile />
+      <Profile />
+    </section>
+  );
+}`,
+  }}
+/>
+
+- `Gallery.js`: экспортирует `Profile` как **named export**, `Gallery` как **default export**
+- `App.js`: импортирует `Profile` как **named import** (в фигурных скобках), `Gallery` как **default import** (без скобок)
+
+> Чтобы избежать путаницы между default и named, некоторые команды придерживаются одного стиля во всём проекте. Делай так, как удобнее твоей команде.
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "В одном файле есть `export default function Foo()` и `export function Bar()`. Как импортировать оба в другом файле?",
+      options: [
+        "A: `import { Foo, Bar } from './file'` — именованный импорт работает для обоих",
+        "B: `import Foo, { Bar } from './file'` — сначала default, потом именованные",
+        "C: `import { default as Foo, Bar } from './file'` — оба через именованный синтаксис",
+        "D: B и C — оба варианта валидны"
+      ],
+      correctIndex: 3,
+      explanation: "Оба синтаксиса корректны. `import Foo, { Bar }` — стандартный способ: default-импорт пишется первым, named — в фигурных скобках после. `import { default as Foo, Bar }` — использует псевдоним для default-экспорта через именованный синтаксис, что бывает удобно при реэкспорте."
+    },
+    {
+      id: "q2",
+      question: "Что произойдёт при циклическом импорте (A импортирует B, B импортирует A)?",
+      options: [
+        "A: Бандлер выбросит ошибку «Circular dependency detected»",
+        "B: Один из модулей получит недоинициализированный экспорт (временную мёртвую зону)",
+        "C: Всё сработает нормально — ES-модули разрешают циклические зависимости через live bindings",
+        "D: Зависит от бандлера — Webpack разрешает, Vite — нет"
+      ],
+      correctIndex: 1,
+      explanation: "ES-модули поддерживают циклические зависимости, но работают не интуитивно. Модуль A начинает загружаться → вызывает import B → B начинает загружаться → вызывает import A → A ещё не доинициализирован → B получает частично заполненный модуль (экспорты, которые ещё не выполнились, будут undefined). Это приводит к трудновоспроизводимым багам. Лучше избегать циклов."
+    },
+    {
+      id: "q3",
+      question: "Почему безымянные default-экспорты (`export default () => {}`) не рекомендуются для React-компонентов?",
+      options: [
+        "A: Они работают медленнее именованных из-за особенностей JIT-компиляции",
+        "B: React DevTools показывают имя компонента как 'Anonymous' или '<Unknown>', что усложняет отладку",
+        "C: Безымянные функции нельзя мемоизировать через React.memo",
+        "D: ESLint не позволяет безымянные экспорты по умолчанию"
+      ],
+      correctIndex: 1,
+      explanation: "React DevTools используют свойство `name` функции для отображения в дереве компонентов. Безымянная функция → `<Unknown>` или `Anonymous` в DevTools → невозможно найти компонент в большом дереве. Также имя функции используется в стек-трейсах ошибок и предупреждениях React."
+    },
+    {
+      id: "q4",
+      question: "В чём разница между `import './side-effects.js'` и `import { something } from './module.js'`?",
+      options: [
+        "A: Никакой — оба импортируют модуль полностью",
+        "B: Первый выполняет модуль ради сайд-эффектов (CSS, полифилы), не импортируя значения; второй — импортирует конкретный экспорт",
+        "C: Первый — устаревший синтаксис CommonJS, второй — современный ES-модулей",
+        "D: Первый работает только в Node.js, второй — в браузере"
+      ],
+      correctIndex: 1,
+      explanation: "`import './file'` выполняет модуль, но не импортирует его экспорты в локальную область видимости. Используется для сайд-эффектов: подключение CSS, регистрация полифилов, инициализация глобальных переменных. Модуль всё равно выполнится только один раз (кешируется)."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "Импорт default-экспорта как именованного (и наоборот)",
+      problem: "Ошибка сборки: «does not provide an export named 'X'» или импортируется undefined, который падает при рендере: «Element type is invalid: expected a string but got: undefined».",
+      code: `// Button.js
+export default function Button() { return <button>Click</button>; }
+
+// App.js — ❌ неверный импорт
+import { Button } from './Button'; // Ищет named export 'Button', а его нет`,
+      explanation: "default export и named export — разные слоты модуля. `export default X` кладёт X в слот с ключом 'default'. `import { X }` ищет слот с ключом 'X'. При несовпадении бандлер либо выдаёт ошибку, либо импортирует undefined (при использовании CJS/ESM-интеропа).",
+      fix: "Соблюдай соответствие: default → `import X from`, named → `import { X } from`. Настрой ESLint `import/no-named-as-default-member` и `import/default` для автоматической проверки."
+    },
+    {
+      title: "Расширение .js в импорте: с ним или без?",
+      problem: "В одних проектах пишут `import X from './Button'`, в других `import X from './Button.js'`. При переходе между проектами возникает путаница, а некоторые бандлеры требуют расширения.",
+      code: `// Вариант без расширения (работает в CRA, Next.js)
+import Button from './Button';
+
+// Вариант с расширением (требуется в Vite, нативных ES-модулях)
+import Button from './Button.js';`,
+      explanation: "Bundler'ы вроде Webpack (используется в CRA, Next.js) по умолчанию резолвят импорты без расширений. Vite и нативные ES-модули требуют полный путь с расширением. Проблема обостряется при переходе с CRA на Vite или при использовании TypeScript (где принято импортировать без расширения, а Vite требует .js для .ts-файлов!).",
+      fix: "Выбери один стиль в команде и зафиксируй в ESLint (правило `import/extensions`). Для TypeScript + Vite: импортируй с расширением `.js` (Vite резолвит `.ts` → `.js` при сборке)."
+    }
+  ]}
+/>

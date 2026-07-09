@@ -13,6 +13,24 @@ const registry: Record<string, () => Promise<{ default: ComponentType }>> = {
     import('@/content/get-started/editor-setup.mdx'),
   'get-started/react-devtools': () =>
     import('@/content/get-started/react-devtools.mdx'),
+  'describing-the-ui/your-first-component': () =>
+    import('@/content/describing-the-ui/your-first-component.mdx'),
+  'describing-the-ui/importing-exporting': () =>
+    import('@/content/describing-the-ui/importing-exporting.mdx'),
+  'describing-the-ui/writing-markup-with-jsx': () =>
+    import('@/content/describing-the-ui/writing-markup-with-jsx.mdx'),
+  'describing-the-ui/javascript-in-jsx': () =>
+    import('@/content/describing-the-ui/javascript-in-jsx.mdx'),
+  'describing-the-ui/passing-props': () =>
+    import('@/content/describing-the-ui/passing-props.mdx'),
+  'describing-the-ui/conditional-rendering': () =>
+    import('@/content/describing-the-ui/conditional-rendering.mdx'),
+  'describing-the-ui/rendering-lists': () =>
+    import('@/content/describing-the-ui/rendering-lists.mdx'),
+  'describing-the-ui/keeping-components-pure': () =>
+    import('@/content/describing-the-ui/keeping-components-pure.mdx'),
+  'describing-the-ui/your-ui-as-a-tree': () =>
+    import('@/content/describing-the-ui/your-ui-as-a-tree.mdx'),
 };
 
 export async function getMdxPage(

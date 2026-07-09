@@ -1,0 +1,227 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# Условный рендеринг
+
+Компонентам часто нужно отображать разное содержимое в зависимости от условий. В React можно условно рендерить JSX, используя синтаксис JavaScript: `if`, `&&`, `? :` и другие операторы. Никакой специальной «магии» — только JavaScript.
+
+## Условный возврат JSX
+
+Допустим, `PackingList` рендерит несколько `Item`, которые можно отметить как упакованные (`isPacked`):
+
+<SandpackBlock
+  files={{
+    '/App.js': `function Item({ name, isPacked }) {
+  if (isPacked) {
+    return <li className="item">{name} ✅</li>;
+  }
+  return <li className="item">{name}</li>;
+}
+
+export default function PackingList() {
+  return (
+    <section>
+      <h1>Список вещей Салли Райд</h1>
+      <ul>
+        <Item isPacked={true} name="Скафандр" />
+        <Item isPacked={true} name="Шлем с золотым листом" />
+        <Item isPacked={false} name="Фото Тэм" />
+      </ul>
+    </section>
+  );
+}`,
+  }}
+/>
+
+Это ветвление с помощью `if` и `return`. React не имеет специального синтаксиса для условий — поток управления обрабатывается обычным JavaScript.
+
+### Условный возврат `null`
+
+Вместо рендера можно вообще ничего не показывать — вернуть `null`:
+
+```jsx
+if (isPacked) {
+  return null; // Ничего не рендерим
+}
+return <li className="item">{name}</li>;
+```
+
+На практике возврат `null` из компонента используется редко — это может удивить разработчика. Чаще условие о включении/исключении компонента выносится в родительский JSX.
+
+## Условное включение JSX
+
+В предыдущем примере было дублирование: обе ветки возвращают `<li className="item">...</li>`. Чтобы избежать дублирования, можно условно включить маленький кусочек JSX внутри одного элемента.
+
+### Тернарный оператор (`? :`)
+
+Вместо двух `return` — один, с тернарным оператором внутри JSX:
+
+```jsx
+return (
+  <li className="item">
+    {isPacked ? name + ' ✅' : name}
+  </li>
+);
+```
+
+Читается: *«если isPacked — true, то (`?`) отрендери name + ' ✅', иначе (`:`) — name»*.
+
+Для более сложной разметки тернарный оператор можно форматировать с переносами:
+
+<SandpackBlock
+  files={{
+    '/App.js': `function Item({ name, isPacked }) {
+  return (
+    <li className="item">
+      {isPacked ? (
+        <del>{name + ' ✅'}</del>
+      ) : (
+        name
+      )}
+    </li>
+  );
+}
+
+export default function PackingList() {
+  return (
+    <section>
+      <h1>Список вещей</h1>
+      <ul>
+        <Item isPacked={true} name="Скафандр" />
+        <Item isPacked={true} name="Шлем" />
+        <Item isPacked={false} name="Фото Тэм" />
+      </ul>
+    </section>
+  );
+}`,
+  }}
+/>
+
+### Логический AND (`&&`)
+
+Если нужно отрендерить JSX только когда условие истинно (иначе — ничего), удобен оператор `&&`:
+
+```jsx
+<li className="item">
+  {name} {isPacked && '✅'}
+</li>
+```
+
+Читается: *«если isPacked — truthy, то (`&&`) отрендери ✅, иначе — ничего»*.
+
+> ⚠️ **Не ставь числа слева от `&&`!** JavaScript приводит левую часть к boolean. Но если слева `0`, выражение вернёт `0`, и React отрендерит `0`! Всегда делай левую часть boolean: `messageCount > 0 && <p>Сообщения</p>`.
+
+### Присваивание JSX переменной
+
+Когда вложенные тернарники становятся нечитаемыми, используй `if` с переменной:
+
+<SandpackBlock
+  files={{
+    '/App.js': `function Item({ name, isPacked }) {
+  let itemContent = name;
+  if (isPacked) {
+    itemContent = (
+      <del>{name + ' ✅'}</del>
+    );
+  }
+  return (
+    <li className="item">
+      {itemContent}
+    </li>
+  );
+}
+
+export default function PackingList() {
+  return (
+    <section>
+      <h1>Список вещей</h1>
+      <ul>
+        <Item isPacked={true} name="Скафандр" />
+        <Item isPacked={true} name="Шлем" />
+        <Item isPacked={false} name="Фото Тэм" />
+      </ul>
+    </section>
+  );
+}`,
+  }}
+/>
+
+Это самый многословный, но и самый гибкий подход. Работает не только для текста, а для любого JSX.
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Почему `{isPacked && '✅'}` рендерит '0', если isPacked = 0, но `{isPacked ? '✅' : null}` — нет?",
+      options: [
+        "A: Тернарный оператор имеет специальную обработку в React",
+        "B: `&&` возвращает левый операнд если он falsy; тернарный оператор явно выбирает между правым и левым",
+        "C: Это разное поведение в strict mode",
+        "D: 0 — truthy в JavaScript, поэтому `&&` его пропускает"
+      ],
+      correctIndex: 1,
+      explanation: "`x && y` в JavaScript возвращает x, если x — falsy (НЕ приводит к boolean!). Если x = 0, то результат — 0. React рендерит 0 как текст. Тернарный оператор `x ? y : z` явно возвращает либо y, либо z — 0 никогда не просочится в результат, если он не выбран явно в одной из веток."
+    },
+    {
+      id: "q2",
+      question: "Что вернёт выражение `{items.length && <List items={items} />}` при пустом массиве items?",
+      options: [
+        "A: Ничего — 0 это falsy, React не рендерит falsy",
+        "B: Текст '0' — потому что items.length = 0, и 0 возвращается из &&",
+        "C: Ошибка — нельзя использовать && с числом слева",
+        "D: <List items={[]} /> — потому что 0 это truthy в контексте JSX"
+      ],
+      correctIndex: 1,
+      explanation: "Это классическая ловушка. `items.length` при пустом массиве = 0. `0 && <List />` возвращает 0 (не false!). React рендерит 0 как текст — пользователь видит '0' на странице. Правильно: `{items.length > 0 && <List />}` — левая часть гарантированно boolean."
+    },
+    {
+      id: "q3",
+      question: "Чем отличается условный рендеринг через `if (condition) return <A/>; return <B/>` от `return condition ? <A/> : <B/>`?",
+      options: [
+        "A: Первый вариант создаёт два экземпляра компонента, второй — один (влияет на state)",
+        "B: Ничем не отличаются — JSX-элементы это легковесные описания, а не экземпляры",
+        "C: Первый вариант быстрее из-за оптимизаций JIT-компилятора",
+        "D: Первый вариант работает только в функциональных компонентах, второй — в классовых"
+      ],
+      correctIndex: 1,
+      explanation: "JSX-элементы — это не DOM-узлы и не экземпляры компонентов. Это легковесные объекты-описания (blueprints). Оба подхода создают одинаковые структуры данных. React reconciliation сравнивает результаты и обновляет DOM минимально. Разницы в производительности или поведении state нет."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "Слишком глубокая вложенность тернарников",
+      problem: "Код становится нечитаемым: `{a ? (b ? <C/> : <D/>) : (b ? <E/> : <F/>)}`. Отладка и рефакторинг крайне затруднены.",
+      code: `// ❌ Ад вложенных тернарников
+{status === 'loading'
+  ? <Spinner />
+  : status === 'error'
+    ? <Error message={error} />
+    : status === 'empty'
+      ? <EmptyState />
+      : <DataView data={data} />
+}`,
+      explanation: "Хотя тернарные операторы работают технически, вложенные тернарники нарушают читаемость кода. Новый разработчик (и ты сам через неделю) потратит лишнее время на распутывание логики. ESLint-правило no-nested-ternary предупреждает об этом.",
+      fix: "Используй переменные и if/else: `let content; if (status === 'loading') content = <Spinner/>; else if ...` — или вынеси логику в отдельную функцию `renderContent(status)`. Также подойдёт объектный литерал как lookup-таблица: `const views = { loading: <Spinner/>, error: <Error/> }`."
+    },
+    {
+      title: "Условный рендеринг ломает порядок хуков",
+      problem: "Хук вызывается внутри условия, из-за чего нарушается правило порядка вызова хуков. React выбрасывает ошибку или непредсказуемо работает.",
+      code: `function Component({ isAdmin }) {
+  if (isAdmin) {
+    const [data, setData] = useState(null); // ❌ Хук внутри условия!
+  }
+  const [name, setName] = useState(''); // Теперь порядок хуков сломан
+}`,
+      explanation: "React полагается на порядок вызова хуков между рендерами. Если хук вызывается внутри условия, его порядковый номер меняется → React сопоставляет состояние не с тем хуком → ошибка «Rendered fewer/more hooks than expected». Это фундаментальное правило хуков.",
+      fix: "Хуки всегда на верхнем уровне компонента. Логику внутри хука (useEffect, useMemo) — да, можно заворачивать в условия. Сам вызов хука — никогда: `const [data, setData] = useState(null); if (isAdmin) { /* используй data */ }`."
+    }
+  ]}
+/>

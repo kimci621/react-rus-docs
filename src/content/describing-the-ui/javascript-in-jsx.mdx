@@ -1,0 +1,208 @@
+import { SandpackBlock } from '@/components/content/SandpackBlock';
+import { QuizBlock } from '@/components/content/QuizBlock';
+import { EdgeCaseBlock } from '@/components/content/EdgeCaseBlock';
+
+# JavaScript в JSX с фигурными скобками
+
+JSX позволяет писать HTML-подобную разметку внутри JavaScript-файла, храня логику рендеринга и контент в одном месте. Иногда нужно добавить немного JavaScript-логики или сослаться на динамическое свойство внутри этой разметки. Для этого используются фигурные скобки `{}` — «окно в мир JavaScript».
+
+## Передача строк через кавычки
+
+Чтобы передать строковый атрибут в JSX, используй одинарные или двойные кавычки. Здесь `"https://..."` и `"Gregorio Y. Zara"` передаются как строки:
+
+```jsx
+<img src="https://..." alt="Gregorio Y. Zara" />
+```
+
+Но что если нужно динамически указать `src` или `alt`? **Замени `"` и `"` на `{` и `}` — и используй JavaScript-переменную:**
+
+<SandpackBlock
+  files={{
+    '/App.js': `const avatar = 'https://i.imgur.com/7vQD0fPs.jpg';
+const description = 'Gregorio Y. Zara';
+
+export default function Profile() {
+  return (
+    <img
+      className="avatar"
+      src={avatar}
+      alt={description}
+    />
+  );
+}`,
+  }}
+/>
+
+Обрати внимание на разницу: `className="avatar"` — передаёт строку `"avatar"` как CSS-класс. `src={avatar}` — читает значение JavaScript-переменной `avatar`. Фигурные скобки позволяют работать с JavaScript прямо в разметке!
+
+## Фигурные скобки: окно в мир JavaScript
+
+JSX — это особый способ писать JavaScript. Внутри него можно использовать JavaScript — через фигурные скобки `{ }`. Любое JavaScript-выражение работает между скобками, включая вызовы функций:
+
+<SandpackBlock
+  files={{
+    '/App.js': `const today = new Date();
+
+function formatDate(date) {
+  return new Intl.DateTimeFormat(
+    'ru-RU',
+    { weekday: 'long' }
+  ).format(date);
+}
+
+export default function TodoList() {
+  return (
+    <h1>Список задач на {formatDate(today)}</h1>
+  );
+}`,
+  }}
+/>
+
+### Где можно использовать фигурные скобки
+
+Только в двух местах внутри JSX:
+
+1. **Как текст** непосредственно внутри JSX-тега: `<h1>{name}</h1>` — работает. `<{tag}>...</{tag}>` — нет.
+2. **Как атрибуты** сразу после знака `=`: `src={avatar}` — читает переменную. `src="{avatar}"` — передаст строку `"{avatar}"`.
+
+## «Двойные скобки»: CSS и другие объекты в JSX
+
+Объекты в JavaScript тоже обозначаются фигурными скобками: `{ name: "Hedy Lamarr" }`. Поэтому чтобы передать объект в JSX, его нужно обернуть в ещё одну пару скобок: `person={{ name: "Hedy Lamarr" }}`.
+
+Это часто встречается с инлайн-стилями. React не требует инлайн-стилей (CSS-классы отлично работают), но когда они нужны — передаётся объект в style:
+
+<SandpackBlock
+  files={{
+    '/App.js': `export default function TodoList() {
+  return (
+    <ul style={{
+      backgroundColor: 'black',
+      color: '#58C4DC',
+      padding: '20px',
+      borderRadius: '8px'
+    }}>
+      <li>Улучшить видеофон</li>
+      <li>Подготовить лекции по аэронавтике</li>
+      <li>Работать над спиртовым двигателем</li>
+    </ul>
+  );
+}`,
+  }}
+/>
+
+Когда видишь `{{` и `}}` в JSX — это просто объект внутри фигурных скобок JSX!
+
+> ⚠️ Свойства `style` пишутся в camelCase: `background-color` → `backgroundColor`, `font-size` → `fontSize`.
+
+## Объекты и фигурные скобки: больше возможностей
+
+Можно вынести несколько выражений в один объект и ссылаться на них через фигурные скобки:
+
+<SandpackBlock
+  files={{
+    '/App.js': `const person = {
+  name: 'Gregorio Y. Zara',
+  theme: {
+    backgroundColor: '#1B1B1F',
+    color: '#F5F6F7',
+    padding: '16px',
+    borderRadius: '8px'
+  }
+};
+
+export default function TodoList() {
+  return (
+    <div style={person.theme}>
+      <h1>{person.name} — список задач</h1>
+      <img
+        className="avatar"
+        src="https://i.imgur.com/7vQD0fPs.jpg"
+        alt={person.name}
+      />
+      <ul>
+        <li>Улучшить видеофон</li>
+        <li>Подготовить лекции по аэронавтике</li>
+        <li>Работать над спиртовым двигателем</li>
+      </ul>
+    </div>
+  );
+}`,
+  }}
+/>
+
+JSX минималистичен как шаблонизатор именно потому, что позволяет организовывать данные и логику средствами самого JavaScript.
+
+## Проверь себя
+
+<QuizBlock
+  questions={[
+    {
+      id: "q1",
+      question: "Что будет, если написать `<div style={backgroundColor: 'red'}>` (одна пара скобок, а не две)?",
+      options: [
+        "A: Стиль применится корректно — одна пара скобок достаточно",
+        "B: Ошибка компиляции: JavaScript решит, что фигурные скобки — это тело блока, а не объект",
+        "C: React проигнорирует style и выведет предупреждение в консоль",
+        "D: Стиль будет применён как строка CSS, а не как объект"
+      ],
+      correctIndex: 1,
+      explanation: "`style={...}` — одни фигурные скобки входят в JavaScript-контекст. То, что внутри — это JS-выражение. `{backgroundColor: 'red'}` без внешней пары скобок интерпретируется как блок кода с меткой (label) `backgroundColor`, а не как объект. Нужно `style={{ backgroundColor: 'red' }}` — внутренняя пара создаёт объект."
+    },
+    {
+      id: "q2",
+      question: "Почему React игнорирует null, undefined и false в JSX-выражениях, но рендерит 0?",
+      options: [
+        "A: Это баг в ранних версиях React, оставленный для обратной совместимости",
+        "B: 0 — это валидное значение, которое может быть намеренным выводом (например, результат вычисления); null/undefined/false — индикаторы «ничего не рендерить»",
+        "C: React рендерит все falsy-значения одинаково; 0 не исключение",
+        "D: 0 преобразуется в строку '0' через toString(), поэтому рендерится"
+      ],
+      correctIndex: 1,
+      explanation: "React намеренно различает «пустые» значения (null, undefined, true, false) — они ничего не рендерят, позволяя писать `{condition && <Component />}`. Но числа 0 и NaN рендерятся, потому что они могут быть легитимным выводом. Именно поэтому `{items.length && <List />}` при length=0 рендерит '0' — нужно `{items.length > 0 && <List />}`."
+    },
+    {
+      id: "q3",
+      question: "Можно ли передать React-компонент как значение в фигурных скобках?",
+      options: [
+        "A: Нет, фигурные скобки принимают только примитивы (строки, числа)",
+        "B: Да, компоненты — это функции (или объекты createElement), и они могут быть значением JS-выражения",
+        "C: Можно только через атрибут children, но не как отдельное выражение",
+        "D: Только если компонент обёрнут в React.createElement"
+      ],
+      correctIndex: 1,
+      explanation: "В фигурных скобках может быть любое JavaScript-выражение, включая JSX: `{condition ? <ComponentA /> : <ComponentB />}`. JSX-элементы — это всего лишь объекты (результат вызова createElement или JSX-трансформации), и они могут быть значениями переменных, элементами массивов и любыми другими выражениями."
+    }
+  ]}
+/>
+
+## Типичные ошибки
+
+<EdgeCaseBlock
+  cases={[
+    {
+      title: "Передача объекта как React child",
+      problem: "Ошибка «Objects are not valid as a React child (found: object with keys {name, theme})». Разработчик пытается отрендерить объект напрямую.",
+      code: `const person = { name: 'Alice', age: 30 };
+// ❌ Ошибка!
+return <div>{person}</div>;
+
+// ✅ Правильно:
+return <div>{person.name}</div>;`,
+      explanation: "React может рендерить примитивы (строки, числа) и JSX-элементы, но не объекты. Когда в фигурных скобках оказывается объект, React не знает, как его отобразить, и выбрасывает ошибку. Это часто случается при попытке рендерить весь объект вместо его свойства.",
+      fix: "Обратись к конкретному свойству объекта: `{person.name}`. Если нужно отобразить весь объект для отладки: `{JSON.stringify(person)}`."
+    },
+    {
+      title: "style={} со строковыми значениями чисел",
+      problem: "Инлайн-стиль не применяется: значение передано как строка, а должно быть числом (или наоборот).",
+      code: `// ❌ Не работает как ожидается
+<div style={{ width: '100' }}>  {/* строка, а не число */}
+
+// ✅ Правильно
+<div style={{ width: 100 }}>    {/* 100px */}
+<div style={{ width: '100%' }}> {/* проценты — строка */}
+<div style={{ width: '100px' }}>{/* явные единицы — строка */}`,
+      explanation: "React преобразует числовые значения в px: `width: 100` → `width: 100px`. Но `width: '100'` (строка) не преобразуется — браузер не знает, что делать с `width: '100'` без единиц измерения. Проценты и другие единицы должны быть строками: `'100%'`, `'2rem'`.",
+      fix: "Числа без единиц → пиши как числа (React добавит px). Проценты и другие единицы → строкой. Для явного указания px строкой: `'100px'` — это тоже работает."
+    }
+  ]}
+/>
